@@ -16,6 +16,7 @@ export function parseBackup(text: string): Record<string, Row[]> {
   try { f = JSON.parse(text) } catch { throw new Error('O arquivo não é um JSON válido.') }
   if (f?.app !== 'TradeControl' || f.version !== 1) throw new Error('Este arquivo não é um backup do TradeControl compatível.')
   for (const t of db.tables) {
+    if (t.name === 'restock' && f.data && !f.data.restock) f.data.restock = [] // backups antigos
     const rows = f.data?.[t.name]
     if (!Array.isArray(rows) || rows.some(r => typeof r?.id !== 'string')) throw new Error(`Backup incompleto ou danificado em "${t.name}".`)
   }

@@ -5,9 +5,11 @@ import { br, type Report } from './report'
 const file = (r: Report, ext: string) => `visita-${r.store.replace(/\W+/g, '-')}-${r.visit.startedAt.slice(0, 10)}.${ext}`
 const rows = (r: Report) => r.lots.map(l => ({ Loja: r.store, Setor: l.sector, 'Indústria': l.industry, Produto: l.product, 'Código': l.barcode, Quantidade: l.quantity, Validade: br(l.expiresOn), 'Observações': l.notes ?? '' }))
 export function sheet(r: Report, type: 'xlsx' | 'csv') {
+  const ws = XLSX.utils.json_to_sheet(rows(r))
+  if (type === 'csv') return new File(['\ufeff' + XLSX.utils.sheet_to_csv(ws, { FS: ';' })], file(r, type), { type: 'text/csv' })
   const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows(r)), 'Produtos')
-  XLSX.writeFile(wb, file(r, type), (type === 'csv' ? { bookType: 'csv', FS: ';' } : {}) as XLSX.WritingOptions)
+  XLSX.utils.book_append_sheet(wb, ws, 'Produtos')
+  return new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], file(r, type), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }
 const dataUrl = (b: Blob) => new Promise<string>((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = no; f.readAsDataURL(b) })
 export async function pdf(r: Report, by: 'industry' | 'sector', withPhotos: boolean) {
@@ -28,5 +30,5 @@ export async function pdf(r: Report, by: 'industry' | 'sector', withPhotos: bool
     doc.addPage(); doc.text(`${r.name(r.sectors, p.sectorId)} - ${r.name(r.industries, p.industryId)} ${p.notes ?? ''}`, 14, 14)
     doc.addImage(src, 'JPEG', 14, 20, i.width * k, i.height * k)
   }
-  doc.save(file(r, 'pdf'))
+  return new File([doc.output('blob')], file(r, 'pdf'), { type: 'application/pdf' })
 }

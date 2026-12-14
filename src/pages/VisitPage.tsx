@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Issues from '../components/Issues'
 import { Img } from '../components/ui'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import ExportButtons from '../components/ExportButtons'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../data/db'
 import { openVisit, setSector, finishVisit, reopenVisit } from '../services/visits'
@@ -9,15 +10,18 @@ const btn = 'rounded-lg px-3 py-2 font-semibold bg-slate-200'
 const tone = { pending: 'border-slate-300', doing: 'border-blue', done: 'border-green-600' }, label = { pending: 'Não iniciado', doing: 'Em andamento', done: 'Concluído' }
 export default function VisitPage() {
   const [msg, setMsg] = useState('')
+  const [params, setParams] = useSearchParams()
+  const chosen = params.get('v')
   const [zoom, setZoom] = useState<Blob>()
   const data = useLiveQuery(async () => {
-    const visit = (await openVisit()) ?? (await db.visits.orderBy('startedAt').last())
-    if (!visit) return { visit }
+    const visit = chosen ? await db.visits.get(chosen) : await openVisit()
+    if (!visit) return { visit, last: await db.visits.orderBy('startedAt').last() }
     return { visit, photos: await db.photos.where('visitId').equals(visit.id).toArray(), store: await db.stores.get(visit.storeId), sectors: await db.sectors.toArray(), items: await db.visitSectors.where('visitId').equals(visit.id).sortBy('sectorId') }
-  })
+  }, [chosen])
   if (!data) return <p>Carregando…</p>
   const { visit, store, sectors, items = [], photos = [] } = data
-  if (!visit) return <p>Nenhuma visita ainda. <Link className="underline" to="/rota">Inicie pela sua rota</Link>.</p>
+  if (!visit) return <div className="mx-auto max-w-2xl space-y-3"><p>Nenhuma visita em andamento. <Link className="underline" to="/rota">Inicie pela sua rota</Link>.</p>
+    {data.last && <><h2 className="font-bold">Última visita finalizada</h2><ExportButtons visitId={data.last.id} /><button className={btn} onClick={() => setParams({ v: data.last!.id })}>Ver detalhes</button></>}</div>
   const done = items.filter(i => i.status === 'done').length, time = (d: string) => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -36,12 +40,13 @@ export default function VisitPage() {
         </div>}
       </div>)}
       {zoom && <button aria-label="Fechar foto" className="fixed inset-0 z-20 bg-black/90 p-4" onClick={() => setZoom(undefined)}><Img blob={zoom} className="m-auto max-h-full max-w-full" /></button>}
+      <ExportButtons visitId={visit.id} />
       <Issues key={visit.id} visit={visit} />
       <Link className={`${btn} inline-block`} to="/fotos">Tirar fotos</Link> <Link className={`${btn} inline-block`} to="/produtos">Bipar produtos</Link>
-      {visit.endedAt ? <button className={btn} onClick={() => reopenVisit(visit.id).catch(e => setMsg(e.message))}>Reabrir visita</button> :
+      {visit.endedAt ? <button className={btn} onClick={() => reopenVisit(visit.id).then(() => setParams({})).catch(e => setMsg(e.message))}>Reabrir visita</button> :
         <button className="w-full rounded-xl bg-navy p-4 font-bold text-white" onClick={() => {
           const mins = Math.round((Date.now() - Date.parse(visit.startedAt)) / 60000)
-          if (confirm(`Setores concluídos: ${done}\nPendentes: ${items.length - done}\nTempo: ${mins} min\n\nFinalizar visita?`)) finishVisit(visit.id)
+          if (confirm(`Setores concluídos: ${done}\nPendentes: ${items.length - done}\nTempo: ${mins} min\n\nFinalizar visita?`)) finishVisit(visit.id).then(() => setParams({}))
         }}>Finalizar visita</button>}
     </div>
   )

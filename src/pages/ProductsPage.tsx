@@ -4,7 +4,9 @@ import { db } from '../data/db'
 import { openVisit } from '../services/visits'
 import { saveLot, status, getPeriods, type LotForm, type Periods } from '../services/products'
 import ProductInfo from '../components/ProductInfo'
-import { Scanner, Select, btn, main, field } from '../components/ui'
+import { findOnline, validEan } from '../services/lookup'
+import { compress } from '../services/images'
+import { Img, Scanner, Select, btn, main, field } from '../components/ui'
 export default function ProductsPage() {
   const [form, setForm] = useState<LotForm>()
   const [scan, setScan] = useState(false)
@@ -13,7 +15,15 @@ export default function ProductsPage() {
   const d = useLiveQuery(async () => ({ lots: await db.lots.orderBy('expiresOn').toArray(), products: await db.products.toArray(), stores: await db.stores.toArray(), sectors: await db.sectors.toArray(), industries: await db.industries.toArray(), visit: await openVisit(), periods: await getPeriods() }))
   if (!d) return <p>Carregando…</p>
   const blank: LotForm = { barcode: '', name: '', industryId: '', sectorId: form?.sectorId ?? '', storeId: form?.storeId ?? d.visit?.storeId ?? '', quantity: 1, expiresOn: '', notes: '' }
-  const lookup = (barcode: string, base: LotForm) => { const p = d.products.find(x => x.barcode === barcode); setForm({ ...base, barcode, name: p?.name ?? base.name, industryId: p?.industryId ?? base.industryId }) }
+  const lookup = async (barcode: string, base: LotForm) => {
+    const p = d.products.find(x => x.barcode === barcode), changed = barcode !== base.barcode
+    setForm({ ...base, barcode, name: p?.name ?? (changed ? '' : base.name), industryId: p?.industryId ?? (changed ? '' : base.industryId), image: p?.image })
+    if (p || !validEan(barcode)) return setMsg(barcode.length >= 13 && !validEan(barcode) ? 'Código parece errado, confira os números.' : '')
+    setMsg('Buscando na internet…')
+    const web = await findOnline(barcode, d.industries)
+    setMsg(web ? 'Encontrado. Confira os dados antes de salvar.' : 'Não encontrei. Preencha manualmente.')
+    if (web) setForm(cur => cur?.barcode === barcode ? { ...cur, name: cur.name || web.name, industryId: cur.industryId || web.industryId, image: cur.image ?? web.image } : cur)
+  }
   const set = (c: Partial<LotForm>) => setForm({ ...form!, ...c })
   const save = async (again: boolean) => {
     try {
@@ -30,6 +40,9 @@ export default function ProductsPage() {
       {scan && <><Scanner onCode={c => { setScan(false); lookup(c, form ?? blank) }} onError={m => { setScan(false); setMsg(m) }} /><button className={btn} onClick={() => setScan(false)}>Fechar câmera</button></>}
       {form ? !scan && <div className="space-y-2">
         <input className={field} inputMode="numeric" placeholder="Código de barras" value={form.barcode} onChange={e => lookup(e.target.value, form)} />
+        <button className={btn} onClick={() => setScan(true)}>Ler de novo</button>
+        {form.image && <Img blob={form.image} className="h-24 w-24 rounded-lg object-contain" />}
+        <label className="block">Foto do produto<input type="file" accept="image/*" capture="environment" onChange={async e => { const x = e.target.files?.[0]; if (x) set({ image: await compress(x, 400) }) }} /></label>
         <input className={field} placeholder="Nome do produto" value={form.name} onChange={e => set({ name: e.target.value })} />
         <Select label="Indústria" value={form.industryId} options={d.industries} onChange={industryId => set({ industryId })} />
         <Select label="Setor" value={form.sectorId} options={d.sectors} onChange={sectorId => set({ sectorId })} />

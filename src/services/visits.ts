@@ -7,8 +7,9 @@ export async function todayPlan(now = new Date()) {
   const chosen = pick?.value as { date: string; routeId: string } | undefined
   const route: RoutePlan | undefined = (chosen?.date === day(now) && routes.find(r => r.id === chosen.routeId)) || routes.find(r => r.weekdays.includes(now.getDay()))
   const list = route ? route.storeIds.map(id => stores.find(s => s.id === id && s.active)).filter((s): s is Store => !!s) : []
-  const done = (await db.visits.toArray()).filter(v => v.endedAt && day(new Date(v.startedAt)) === day(now)).map(v => v.storeId)
-  return { route, list, done, next: list.filter(s => !done.includes(s.id)) }
+  const today = (await db.visits.toArray()).filter(v => v.endedAt && day(new Date(v.startedAt)) === day(now))
+  const done = today.map(v => v.storeId), doneIds: Record<string, string> = Object.fromEntries(today.map(v => [v.storeId, v.id]))
+  return { route, list, done, doneIds, next: list.filter(s => !done.includes(s.id)) }
 }
 export const chooseRoute = (routeId: string) => db.settings.put({ id: 'routeToday', value: { date: day(new Date()), routeId } })
 export const openVisit = () => db.visits.filter(v => !v.endedAt).first()

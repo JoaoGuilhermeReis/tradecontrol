@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { db } from './data/db'
 import * as v from './services/visits'
 test('rota do dia e ciclo da visita', async () => {
+  await db.stores.add({ id: 'store-demo', name: 'Teste', active: true })
   await db.routes.add({ id: 'r', name: 'R', weekdays: [new Date().getDay()], storeIds: ['store-demo'] })
   expect((await v.todayPlan()).next).toHaveLength(1)
   await v.startVisit('store-demo')

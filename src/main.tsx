@@ -4,6 +4,8 @@ import '@fontsource/barlow/400.css'
 import '@fontsource/barlow/600.css'
 import '@fontsource/barlow/700.css'
 import './index.css'
+import { removeDemo } from './data/db'
+removeDemo()
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import { pages } from './pages/list'
@@ -13,6 +15,7 @@ import PhotosPage from './pages/PhotosPage'
 import VisitPage from './pages/VisitPage'
 import ReportsPage from './pages/ReportsPage'
 import HistoryPage from './pages/HistoryPage'
+import RestockPage from './pages/RestockPage'
 import Settings from './pages/Settings'
 navigator.storage?.persist?.()
 createRoot(document.getElementById('root')!).render(
@@ -24,7 +27,8 @@ createRoot(document.getElementById('root')!).render(
     <Route path="/fotos" element={<PhotosPage />} />
     <Route path="/relatorios" element={<ReportsPage />} />
     <Route path="/historico" element={<HistoryPage />} />
+    <Route path="/abastecer" element={<RestockPage />} />
     <Route path="/config" element={<Settings />} />
-    {pages.slice(1).filter(p => !['/config', '/rota', '/visita', '/produtos', '/fotos', '/relatorios', '/historico'].includes(p.path)).map(p => <Route key={p.path} path={p.path} element={<p><b>{p.label}</b>: esta tela será construída na Etapa {p.stage}.</p>} />)}
+    {pages.slice(1).filter(p => !['/config', '/rota', '/visita', '/produtos', '/fotos', '/relatorios', '/historico', '/abastecer'].includes(p.path)).map(p => <Route key={p.path} path={p.path} element={<p><b>{p.label}</b>: esta tela será construída na Etapa {p.stage}.</p>} />)}
   </Route></Routes></HashRouter>,
 )

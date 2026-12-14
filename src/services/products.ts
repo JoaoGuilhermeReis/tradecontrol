@@ -8,12 +8,12 @@ export function status(date: string, [c, a, m]: Periods, now = new Date()): [str
   return d < 0 ? ['Vencido', 'bg-red-600 text-white'] : d === 0 ? ['Vence hoje', 'bg-red-600 text-white'] : d <= c ? ['Crítico', 'bg-red-100 text-red-800']
     : d <= a ? ['Atenção', 'bg-amber-200'] : d <= m ? ['Monitorar', 'bg-amber-50'] : ['Normal', 'bg-green-100']
 }
-export interface LotForm { id?: string; barcode: string; name: string; industryId: string; sectorId: string; storeId: string; quantity: number; expiresOn: string; notes: string }
+export interface LotForm { id?: string; barcode: string; name: string; industryId: string; sectorId: string; storeId: string; quantity: number; expiresOn: string; notes: string; image?: Blob }
 export const saveLot = (f: LotForm, visitId?: string) => db.transaction('rw', db.products, db.lots, async () => {
   const barcode = f.barcode.trim(), name = f.name.trim()
   if (!barcode || !name || !f.industryId || !f.sectorId || !f.storeId || !f.expiresOn || !(f.quantity > 0)) throw new Error('Preencha código, nome, indústria, setor, loja, quantidade e validade.')
   const product = await db.products.where('barcode').equals(barcode).first(), productId = product?.id ?? uid()
-  await db.products.put({ ...product, id: productId, barcode, name, industryId: f.industryId })
+  await db.products.put({ ...product, id: productId, barcode, name, industryId: f.industryId, ...(f.image && { image: f.image }) })
   const lots = await db.lots.where('productId').equals(productId).toArray()
   const same = lots.find(l => l.id !== f.id && l.storeId === f.storeId && l.sectorId === f.sectorId && l.expiresOn === f.expiresOn)
   if (same && f.id) throw new Error('Já existe outro lote igual. Edite a quantidade dele.')
