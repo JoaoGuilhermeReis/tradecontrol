@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import Visited from '../components/Visited'
 import { db } from '../data/db'
-import { todayPlan, chooseRoute, startVisit, uid } from '../services/visits'
+import { todayPlan, chooseRoute, startVisit, openVisit, uid } from '../services/visits'
 import type { RoutePlan, Store } from '../domain/models'
 const btn = 'rounded-lg px-3 py-2 font-semibold bg-slate-200', main = 'rounded-lg px-4 py-2 font-bold bg-blue text-white', box = 'rounded-xl bg-white p-4 space-y-2', field = 'w-full rounded-lg border border-slate-300 bg-white p-2'
 const week = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -16,6 +16,7 @@ export default function RoutePage() {
   const [added, setAdded] = useState<Store[]>([])
   const go = useNavigate()
   const plan = useLiveQuery(() => todayPlan())
+  const open = useLiveQuery(async () => (await openVisit()) ?? null)
   const routes = useLiveQuery(() => db.routes.toArray()) ?? []
   const stores = useLiveQuery(() => db.stores.toArray()) ?? []
   const name = (id: string) => [...stores, ...added].find(s => s.id === id)?.name ?? 'Loja excluída'
@@ -58,6 +59,8 @@ export default function RoutePage() {
         {plan?.list.map((s, i) => <div key={s.id} className={box}>
           <b>{i + 1}. {s.name}</b><p>{[s.address, s.city].filter(Boolean).join(', ')}</p>
           {plan.done.includes(s.id) ? <button className={btn} onClick={() => go(`/visita?v=${plan.doneIds[s.id]}`)}>✅ Ver visita concluída</button> :
+            open?.storeId === s.id ? <div className="space-y-2"><p className="font-semibold text-blue">▶ Visita em andamento desde {new Date(open.startedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p><button className={main} onClick={() => go('/visita')}>Continuar visita</button></div> :
+            open ? <p className="text-sm">Finalize a visita em andamento para iniciar outra.</p> :
             <button className={main} onClick={() => startVisit(s.id).then(() => go('/visita')).catch(e => setMsg(e.message))}>Iniciar visita</button>}
         </div>)}
       </>}

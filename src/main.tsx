@@ -4,8 +4,9 @@ import '@fontsource/barlow/400.css'
 import '@fontsource/barlow/600.css'
 import '@fontsource/barlow/700.css'
 import './index.css'
-import { removeDemo } from './data/db'
+import { removeDemo, migrateCatalog } from './data/db'
 removeDemo()
+migrateCatalog()
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import { pages } from './pages/list'

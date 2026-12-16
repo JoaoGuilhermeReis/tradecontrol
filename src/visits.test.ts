@@ -8,7 +8,7 @@ test('rota do dia e ciclo da visita', async () => {
   expect((await v.todayPlan()).next).toHaveLength(1)
   await v.startVisit('store-demo')
   await expect(v.startVisit('store-demo')).rejects.toThrow()
-  expect(await db.visitSectors.count()).toBe(6)
+  expect(await db.visitSectors.count()).toBe(8)
   const open = (await v.openVisit())!
   await v.finishVisit(open.id)
   expect((await v.todayPlan()).next).toHaveLength(0)

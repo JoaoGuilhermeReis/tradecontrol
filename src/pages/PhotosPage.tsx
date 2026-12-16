@@ -19,7 +19,7 @@ export default function PhotosPage() {
     } catch { setMsg('Não foi possível salvar a foto. Verifique o espaço do aparelho.') }
   }
   const name = (list: { id: string; name: string }[], id: string) => list.find(x => x.id === id)?.name
-  const list = d.photos.filter(p => (!q.industry || p.industryId === q.industry) && (!q.sector || p.sectorId === q.sector) && (!q.store || p.storeId === q.store) && (!q.date || new Date(p.takenAt).toLocaleDateString('sv') === q.date))
+  const list = d.photos.filter(p => p.visitId === d.visit?.id && (!q.industry || p.industryId === q.industry) && (!q.sector || p.sectorId === q.sector) && (!q.store || p.storeId === q.store) && (!q.date || new Date(p.takenAt).toLocaleDateString('sv') === q.date))
   const open = d.photos.find(p => p.id === openId)
   if (open) return <div className="mx-auto max-w-2xl space-y-2">
     <button className={btn} onClick={() => setOpen('')}>Voltar</button>
@@ -33,16 +33,15 @@ export default function PhotosPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <p role="status">{d.visit ? msg || `Visita aberta: ${name(d.stores, d.visit.storeId)}` : 'Inicie uma visita para fotografar.'}</p>
+      <a className="underline" href="#/rota">Fotos de visitas anteriores: Minha rota → Visitadas</a>
       <Select label="Indústria (obrigatório)" value={tag.industryId} options={d.industries} onChange={industryId => setTag({ ...tag, industryId })} />
       <Select label="Setor (obrigatório)" value={tag.sectorId} options={d.sectors} onChange={sectorId => setTag({ ...tag, sectorId })} />
       <input className={field} placeholder="Observação" value={tag.notes} onChange={e => setTag({ ...tag, notes: e.target.value })} />
       {[['REGISTRAR FOTO DA GÔNDOLA', true], ['Escolher da galeria', false]].map(([label, camera]) => <label key={String(label)} className={`block text-center ${camera ? main : btn} ${ready ? 'cursor-pointer' : 'opacity-40'}`}>{label}
         <input className="sr-only" type="file" accept="image/*" capture={camera ? 'environment' : undefined} multiple={!camera} disabled={!ready} onChange={e => { add([...(e.target.files ?? [])]); e.target.value = '' }} /></label>)}
       <div className="grid grid-cols-2 gap-2">
-        <Select label="Todas as lojas" value={q.store} options={d.stores} onChange={store => setQ({ ...q, store })} />
         <Select label="Todas as indústrias" value={q.industry} options={d.industries} onChange={industry => setQ({ ...q, industry })} />
         <Select label="Todos os setores" value={q.sector} options={d.sectors} onChange={sector => setQ({ ...q, sector })} />
-        <input aria-label="Data" type="date" className={field} value={q.date} onChange={e => setQ({ ...q, date: e.target.value })} />
       </div>
       <div className="grid grid-cols-3 gap-2">{list.map(p => <button key={p.id} onClick={() => setOpen(p.id)}><Img blob={p.blob} className="aspect-square w-full rounded-lg object-cover" /><small>{name(d.industries, p.industryId)}</small></button>)}</div>
     </div>

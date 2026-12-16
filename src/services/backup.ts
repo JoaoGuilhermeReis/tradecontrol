@@ -1,4 +1,4 @@
-import { db, seed } from '../data/db'
+import { db, seed, migrateCatalog } from '../data/db'
 type Row = Record<string, any>
 async function toBase64(b: Blob) {
   const u = new Uint8Array(await b.arrayBuffer()); let s = ''
@@ -32,6 +32,7 @@ export async function restoreBackup(text: string, mode: 'merge' | 'replace') {
       await t.bulkPut(data[t.name])
     }
   })
+  await migrateCatalog()
 }
 export async function clearAll() {
   await db.transaction('rw', db.tables, async () => { for (const t of db.tables) await t.clear(); await seed() })
